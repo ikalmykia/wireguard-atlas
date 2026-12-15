@@ -10,7 +10,7 @@
 
 ## Публикация
 
-Settings → Pages → Source → GitHub Actions. Затем Actions → Refresh IP database and deploy → Run workflow (ветка cursor-test). Если изменится основная ветка, обновите ветку в workflow.
+Settings → Pages → Source → GitHub Actions. Затем Actions → Refresh IP database and deploy → Run workflow (ветка main). Если изменится основная ветка, обновите ветку в workflow.
 
 ## Тесты
 
