@@ -1,0 +1,13 @@
+"use strict";
+(function(root){
+const C=typeof module!=="undefined"?require("./cidr.js"):root.AtlasCIDR;
+function intersect(a,b){const x=C.merged(a),y=C.merged(b),out=[];let i=0,j=0;while(i<x.length&&j<y.length){const p=x[i],q=y[j];if(p.v<q.v||p.v===q.v&&p.end<q.start){i++;continue}if(q.v<p.v||p.v===q.v&&q.end<p.start){j++;continue}out.push({v:p.v,start:p.start>q.start?p.start:q.start,end:p.end<q.end?p.end:q.end});if(p.end<=q.end)i++;else j++}return out}
+function size(ns,v){return C.merged(ns).filter(n=>n.v===v).reduce((a,n)=>a+n.end-n.start+1n,0n)}
+function key(n){return C.cidrs([n])[0]}
+function stats(ns){const seen=new Set(),unique=[];for(const n of ns){const k=key(n);if(!seen.has(k)){seen.add(k);unique.push(n)}}const ordered=[...unique].sort((a,b)=>a.v-b.v||(a.start<b.start?-1:a.start>b.start?1:a.end>b.end?-1:a.end<b.end?1:0));let max=null,nested=0;for(const n of ordered){if(max&&max.v===n.v&&max.end>=n.end){nested++;continue}max=n}const optimized=C.cidrs(ns);return {unique,duplicates:ns.length-unique.length,nested,joined:unique.length-nested-optimized.length,optimized}}
+function analyze(ns,services){const base=C.merged(ns),all=[],matches=[];for(const s of services){const nets=C.merged(s.nets);if(!nets.length)continue;all.push(...nets);const hit=intersect(base,nets);if(hit.length)matches.push({...s,nets,hit,count:C.cidrs(hit).length,missing:C.cidrs(C.difference(nets,base)).length})}const known=C.merged(all);return {base,stats:stats(ns),matches,known,unknown:C.difference(base,known)}}
+function plan(a,mode,keep,manual=[],preserveUnknown=true){const retained=a.matches.filter(s=>keep.has(s.name)),excluded=a.matches.filter(s=>!keep.has(s.name)),protectedNets=retained.flatMap(s=>s.nets);if(mode==="services")return C.difference(a.base,C.difference(excluded.flatMap(s=>s.nets),protectedNets));if(mode==="narrow")return C.merged([...intersect(a.base,protectedNets),...(preserveUnknown?a.unknown:[])]);if(mode==="update")return C.merged([...a.base,...protectedNets]);if(mode==="manual")return C.difference(a.base,manual);return a.base}
+function conflicts(conf,index){const selected=conf.peers[index];return conf.peers.flatMap((p,i)=>i===index?[]:p.invalid.length?[{index:i,invalid:true}]:intersect(selected.nets,p.nets).length?[{index:i,invalid:false}]:[])}
+function describe(n,a){const hit=a.matches.filter(s=>intersect([n],s.nets).length);const unknown=C.difference([n],a.known);const covering=a.stats.unique.find(p=>p!==n&&p.v===n.v&&p.start<=n.start&&p.end>=n.end&&(p.start!==n.start||p.end!==n.end));return {hit,unknown,covering,wide:n.end-n.start+1n>=(n.v===4?65536n:1n<<96n)}}
+const api={intersect,size,key,stats,analyze,plan,conflicts,describe};if(typeof module!=="undefined")module.exports=api;else root.AtlasAnalyze=api;
+})(globalThis);
