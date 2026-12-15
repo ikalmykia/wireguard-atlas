@@ -12,7 +12,7 @@ function save(){try{const manual=F.parseList($("manual").value);const safeManual
 function byName(n){return services.find(s=>s.name===n)}
 function serviceNets(s){return K.nets(s)}
 function selectedNets(){return services.filter(s=>selected.has(s.name)).flatMap(serviceNets)}
-function translate(){document.documentElement.lang=lang;document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph))}
+function translate(){document.documentElement.lang=lang;document.querySelectorAll("[data-i]").forEach(e=>{const key=e.dataset.i;if(L[lang]?.[key]||L.ru?.[key])e.textContent=t(key)});document.querySelectorAll("[data-ph]").forEach(e=>{const key=e.dataset.ph;if(L[lang]?.[key]||L.ru?.[key])e.placeholder=t(key)})}
 function showTab(n){tab=n;for(const e of document.querySelectorAll(".page"))e.hidden=e.id!==n;for(const b of document.querySelectorAll("[data-tab]")){b.classList.toggle("active",b.dataset.tab===n);b.setAttribute("aria-current",b.dataset.tab===n?"page":"false")}if(n==="catalog")renderCatalog();if(n==="configs"){renderConfigInputs();calculateConfig()}if(n==="sources")renderSources();if(n==="analyzer")analyzer.render()}
 function optimize(ns,enabled=true){return enabled?C.cidrs(ns):[...new Set(ns.flatMap(n=>C.cidrs([n])))]}
 function routeWarning(ns){return C.cidrs(ns).some(x=>x==="0.0.0.0/0"||x==="0:0:0:0:0:0:0:0/0")}

@@ -37,6 +37,15 @@ jobs:
           cp -r assets data _site/
           touch _site/.nojekyll
           python3 scripts/build-offline.py
+      - name: Browser smoke tests (online and offline)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/atlas-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/atlas-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --directory _site > /tmp/atlas-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/atlas-browser/node_modules" node tests/browser-smoke.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
