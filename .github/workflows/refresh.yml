@@ -1,0 +1,46 @@
+name: Refresh IP database and deploy
+on:
+  push:
+    branches: [cursor-test]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: wireguard-atlas-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check assets/atlas.js && node --test tests/cidr.test.cjs
+      - run: python3 scripts/test_update.py
+      - run: python3 scripts/update-data.py
+      - name: Persist database and history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/services.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update public IP network database"
+            git push
+          fi
+      - uses: actions/configure-pages@v5
+      - run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r assets data _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
