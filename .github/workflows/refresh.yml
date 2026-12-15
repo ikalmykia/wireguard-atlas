@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node --check assets/atlas.js && node --test tests/cidr.test.cjs
+      - run: for f in assets/*.js; do node --check "$f" || exit 1; done; node --test tests/*.test.cjs
       - run: python3 scripts/test_update.py
       - run: python3 scripts/update-data.py
       - name: Persist database and history
@@ -36,6 +36,7 @@ jobs:
           cp index.html _site/
           cp -r assets data _site/
           touch _site/.nojekyll
+          python3 scripts/build-offline.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
