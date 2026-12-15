@@ -1,6 +1,6 @@
-# WireGuard Atlas 2.1.1
+# WireGuard Atlas 2.1.2
 
-[Открыть приложение](https://ikalmykia.github.io/wireguard-atlas/)
+[Открыть приложение](https://ikalmykia.github.io/wireguard-atlas/) · [Все приложения](https://ikalmykia.github.io/)
 
 ## Возможности
 
