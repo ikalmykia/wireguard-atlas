@@ -6,6 +6,8 @@ import json
 import re
 import sys
 import urllib.request
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 DB=Path(__file__).resolve().parents[1]/"data/services.json"
 URLS={
@@ -73,6 +75,49 @@ def source(id):
     if id=="openai_voice":
         j=download(u); return {"ChatGPT Voice":prefixes(j)},j.get("creationTime")
     raise ValueError(id)
+
+DNS_URL="https://dns.google/resolve"
+def catalog_domains():
+    # The catalog's JSON literal is the shared source of domain names.
+    js=(DB.parents[1]/"assets/catalog.js").read_text()
+    m=re.search(r"const domains=(\{[^\n]*\});",js)
+    if not m: raise ValueError("Catalog domain list not found")
+    return json.loads(m.group(1))
+def query_dns(key):
+    host,kind=key
+    url=DNS_URL+"?"+urllib.parse.urlencode({"name":host,"type":kind})
+    req=urllib.request.Request(url,headers={"User-Agent":"wireguard-atlas/2.0","Accept":"application/dns-json"})
+    with urllib.request.urlopen(req,timeout=12) as resp:
+        j=json.loads(resp.read(200_001))
+    if j.get("Status") not in (0,3): raise ValueError("DNS status "+str(j.get("Status")))
+    return normalize([r["data"] for r in j.get("Answer",[]) if r.get("type")==kind])
+def resolve_dns(old,domains,resolver=query_dns):
+    keys=sorted({(h,k) for hosts in domains.values() for h in hosts for k in (1,28)})
+    previous=old.get("records",{})
+    records={}; failures=[]
+    stamp=now()
+    def task(key):
+        try: return key,resolver(key),None
+        except Exception as e: return key,None,str(e)
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        for (host,kind),values,error in pool.map(task,keys):
+            label=f"{host}/{kind}"
+            if error is not None:
+                failures.append(label)
+                if label in previous: records[label]=previous[label]
+            else: records[label]={"values":values,"updated_at":stamp}
+    groups={}; dates={}
+    for name,hosts in domains.items():
+        relevant=[records.get(f"{h}/{k}",{}) for h in hosts for k in (1,28)]
+        vals=normalize([v for rec in relevant for v in rec.get("values",[])])
+        if vals:
+            groups[name]=vals
+            # Oldest successful contributing answer, not the current job time.
+            dates[name]=min(rec["updated_at"] for rec in relevant if rec.get("values"))
+    if not groups and old.get("groups"):
+        return {**old,"attempted_at":stamp,"error":"No usable DNS answers","failures":failures}
+    return {"url":DNS_URL,"updated_at":stamp if len(failures)<len(keys) else old.get("updated_at"),"groups":groups,"group_dates":dates,"records":records,"failures":failures}
+
 def main():
     data=json.loads(DB.read_text()) if DB.exists() else {"schema":1,"sources":{}}
     if data.get("schema")!=1: raise ValueError("Unknown schema")
@@ -88,6 +133,14 @@ def main():
         except Exception as e:
             data["sources"][id]={**old,"url":url,"error":str(e),"attempted_at":now()}
             print(id,"ERROR",str(e),file=sys.stderr)
+    try:
+        data["sources"]["dns_snapshot"]=resolve_dns(data["sources"].get("dns_snapshot",{}),catalog_domains())
+        dns=data["sources"]["dns_snapshot"]
+        print("dns_snapshot",len(dns.get("groups",{})),"groups;",len(dns.get("failures",[])),"failed queries")
+    except Exception as e:
+        old=data["sources"].get("dns_snapshot",{})
+        data["sources"]["dns_snapshot"]={**old,"url":DNS_URL,"error":str(e),"attempted_at":now()}
+        print("dns_snapshot ERROR",str(e),file=sys.stderr)
     DB.parent.mkdir(exist_ok=True)
     tmp=DB.with_suffix(".tmp")
     tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
