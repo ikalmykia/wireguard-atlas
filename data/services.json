@@ -28,7 +28,7 @@
           "2c0f:f248::/32"
         ]
       },
-      "updated_at": "2026-12-15T07:21:05+00:00",
+      "updated_at": "2026-12-15T07:25:20+00:00",
       "upstream_version": null,
       "url": "https://api.cloudflare.com/client/v4/ips"
     },
@@ -530,7 +530,7 @@
           "104.16.181.118/32"
         ]
       },
-      "updated_at": "2026-12-15T07:21:05+00:00",
+      "updated_at": "2026-12-15T07:25:20+00:00",
       "upstream_version": "2026-12-14T19:27:09Z",
       "url": "https://api.github.com/gists/7772b7c84a11bf6e1385f23096a73a15"
     },
@@ -694,7 +694,7 @@
           "2a0a:a440::/29"
         ]
       },
-      "updated_at": "2026-12-15T07:21:06+00:00",
+      "updated_at": "2026-12-15T07:25:20+00:00",
       "upstream_version": null,
       "url": "https://api.github.com/meta"
     },
@@ -851,7 +851,7 @@
           "2c0f:fb50::/32"
         ]
       },
-      "updated_at": "2026-12-15T07:21:06+00:00",
+      "updated_at": "2026-12-15T07:25:20+00:00",
       "upstream_version": "2026-12-14T18:06:20.01813",
       "url": "https://www.gstatic.com/ipranges/goog.json"
     },
@@ -1713,7 +1713,7 @@
           "191.239.243.128/32"
         ]
       },
-      "updated_at": "2026-12-15T07:21:06+00:00",
+      "updated_at": "2026-12-15T07:25:20+00:00",
       "upstream_version": "2026-12-11T18:32:40.905095+00:00",
       "url": "https://openai.com/chatgpt-voice.json"
     },
@@ -1733,7 +1733,7 @@
           "2a0a:f280::/32"
         ]
       },
-      "updated_at": "2026-12-15T07:21:06+00:00",
+      "updated_at": "2026-12-15T07:25:20+00:00",
       "upstream_version": null,
       "url": "https://core.telegram.org/resources/cidr.txt"
     }
